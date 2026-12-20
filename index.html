@@ -558,7 +558,7 @@
             sumPctAdd += v * stacks;
             break;
           case "PercentMult":
-            prodPctMult *= Math.pow(1.0 + v, stacks);
+            prodPctMult *= Math.pow(Math.max(0, 1.0 + v), stacks);
             break;
           case "Override": {
             const pri = Math.floor(sanitize(mod.priority, 0));
