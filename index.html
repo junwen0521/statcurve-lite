@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatCurve Lite — Free RPG Stat Curve & TTK Sandbox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M10 50 Q24 48 32 32 T54 14' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M10 52 L54 26' fill='none' stroke='%2334d399' stroke-width='3.5' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23f59e0b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b101b;
+    --bg-panel: #111827;
+    --bg-card: #172033;
+    --bg-input: #0d1424;
+    --border: #24324a;
+    --border-hi: #38bdf8;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #f59e0b;
+    --red: #f87171;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --radius: 10px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(90deg, #0f172a 0%, #131f36 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #f8fafc; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 999px; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .badge.pro { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .badge.lite { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  select, input[type="number"], input[type="text"], textarea {
+    background: var(--bg-input); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px; font-family: var(--font); font-size: 12.5px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--border-hi); }
+  button, .btn-link {
+    background: #1e293b; color: #f1f5f9; border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover, .btn-link:hover { background: #26354d; border-color: #475569; }
+  button.primary, .btn-link.primary { background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); border-color: #38bdf8; color: #fff; }
+  button.upgrade, .btn-link.upgrade { background: linear-gradient(135deg, #d97706 0%, #ea580c 100%); border-color: #fbbf24; color: #fff; }
+  button.danger { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+  button.small, .btn-link.small { padding: 4px 8px; font-size: 11.5px; }
+
+  .lite-banner {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.18), rgba(234, 88, 12, 0.12));
+    border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 8px 18px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; font-size: 12.5px; color: #fde68a;
+  }
+  .layout { display: grid; grid-template-columns: 350px 1fr; flex: 1; min-height: 0; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .sidebar {
+    background: var(--bg-panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto; max-height: calc(100vh - 56px);
+  }
+  .side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); background: #0d1424; }
+  .side-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 6px; font-size: 12px; color: var(--text-dim); justify-content: center; }
+  .side-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.06); }
+  .side-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stat-pill { padding: 5px 10px; border-radius: 999px; font-size: 12px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim); }
+  .stat-pill.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #fff; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field input, .field select { width: 100%; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .check-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; flex-direction: row; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+  .card h3 { font-size: 12.5px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+
+  .main { padding: 16px 20px; overflow-y: auto; max-height: calc(100vh - 56px); display: flex; flex-direction: column; gap: 14px; }
+  .view-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .view-tabs-left { display: flex; gap: 8px; flex-wrap: wrap; }
+  .view-tab.active, .exp-tab.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #fff; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  .kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+  .kpi .k-label { font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .k-val { font-size: 19px; font-weight: 700; margin-top: 2px; font-family: var(--mono); color: #f8fafc; }
+  .kpi .k-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .kpi.accent .k-val { color: var(--accent); }
+  .kpi.green .k-val { color: var(--green); }
+  .kpi.amber .k-val { color: var(--amber); }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .chart-head h2 { font-size: 13px; font-weight: 700; color: #f8fafc; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--text-dim); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  canvas { width: 100%; height: 230px; display: block; background: #0c1322; border-radius: 8px; border: 1px solid #1e293b; }
+  .chart-card.wide canvas { height: 250px; }
+
+  .buff-item { background: #10182b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .buff-item.disabled { opacity: 0.52; }
+  .buff-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .buff-title { font-weight: 700; color: #f8fafc; font-size: 12.5px; }
+
+  .warn-list { display: flex; flex-direction: column; gap: 6px; }
+  .warn-item { padding: 8px 10px; border-radius: 6px; font-size: 12px; border-left: 3px solid var(--accent); background: rgba(56, 189, 248, 0.08); }
+  .warn-item.Critical { border-left-color: var(--red); background: rgba(248, 113, 113, 0.12); color: #fecaca; }
+  .warn-item.Warning { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+  .warn-item.Info { border-left-color: var(--green); background: rgba(52, 211, 153, 0.1); color: #a7f3d0; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid #1e293b; }
+  th { text-align: right; color: var(--text-dim); font-weight: 600; background: #0f172a; position: sticky; top: 0; }
+  th:first-child, td:first-child { text-align: left; }
+  .table-wrap { max-height: 290px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .export-box { width: 100%; min-height: 360px; font-family: var(--mono); font-size: 12px; line-height: 1.5; resize: vertical; }
+  .kf-row { display: grid; grid-template-columns: 1fr 1fr 30px; gap: 6px; align-items: center; }
+  .hidden { display: none !important; }
+  .pro-lock {
+    padding: 28px; text-align: center; background: #0f172a;
+    border: 1px dashed rgba(251, 191, 36, 0.45); border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .formula-note {
+    font-size: 11px; color: var(--text-dim); font-family: var(--mono);
+    background: #0d1424; padding: 6px 8px; border-radius: 6px; border: 1px solid #1e293b;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#172033" stroke="#38bdf8" stroke-width="2"/>
+      <path d="M10 50 Q24 48 32 32 T54 14" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M10 52 L54 26" fill="none" stroke="#34d399" stroke-width="3.5" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="5" fill="#f59e0b"/>
+    </svg>
+    <h1>StatCurve Lite</h1>
+    <span class="badge lite">LITE DEMO (Lv 1-20)</span>
+  </div>
+  <div class="header-controls">
+    <label for="presetSelect" style="color:var(--text-dim);font-size:12px;">Preset:</label>
+    <select id="presetSelect" aria-label="Preset Selector"></select>
+    <button id="btnResetPreset" class="small">Reset</button>
+    <a class="btn-link upgrade" href="https://wuyoung.gumroad.com/l/statcurve-pro" target="_blank" rel="noopener">Unlock Pro ($7.99) &rarr;</a>
+  </div>
+</header>
+<div class="lite-banner"><span><strong>StatCurve Lite</strong> — Free browser sandbox capped at <strong>Lv 1-20</strong>, <strong>1 active preset</strong>, and <strong>JSON preview</strong>. Full Unity C# Runtime + Editor Window, Lv 1-100+, all 5 presets, and CSV/C#/Godot exports are in StatCurve Pro.</span><a class="btn-link upgrade small" href="https://wuyoung.gumroad.com/l/statcurve-pro" target="_blank" rel="noopener">Get StatCurve Pro &rarr;</a></div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-tabs">
+      <button class="side-tab active" data-side="curves">Curves</button>
+      <button class="side-tab" data-side="combat">Combat</button>
+      <button class="side-tab" data-side="buffs">Buffs</button>
+    </div>
+
+    <div class="side-body" id="side-curves">
+      <div class="card">
+        <h3>Profile Range</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label>Min Level</label>
+            <input type="number" id="inMinLv" min="1" max="20" value="1">
+          </div>
+          <div class="field">
+            <label>Max Level (Max 20)</label>
+            <input type="number" id="inMaxLv" min="2" max="20" value="20">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Stat Curves</span>
+          
+        </h3>
+        <div class="pill-row" id="statPills"></div>
+      </div>
+
+      <div class="card" id="curveEditorCard">
+        <h3>Selected Curve Parameters</h3>
+        <div class="field-grid">
+          <div class="field"><label>Stat ID</label><input type="text" id="inStatId"></div>
+          <div class="field"><label>Display Name</label><input type="text" id="inDisplayName"></div>
+          <div class="field full">
+            <label>Curve Mode</label>
+            <select id="inCurveMode">
+              <option value="Linear">Linear</option>
+              <option value="Quadratic">Quadratic</option>
+              <option value="Exponential">Exponential</option>
+              <option value="Logarithmic">Logarithmic</option>
+              <option value="LogisticS">LogisticS (S-Curve)</option>
+              <option value="PiecewiseTable">PiecewiseTable</option>
+            </select>
+          </div>
+          <div class="field"><label>Base Value (Lv 1)</label><input type="number" step="any" id="inBaseVal"></div>
+          <div class="field"><label>Growth / Span</label><input type="number" step="any" id="inGrowth"></div>
+          <div class="field"><label>Exponent / K</label><input type="number" step="any" id="inExpK"></div>
+          <div class="field"><label>Mid Level (S-Curve)</label><input type="number" step="any" id="inMidLv"></div>
+          <div class="field"><label>Min Floor</label><input type="number" step="any" id="inMinFloor"></div>
+          <div class="field"><label>Max Cap (0=off)</label><input type="number" step="any" id="inMaxCap"></div>
+          <div class="field full check-row">
+            <input type="checkbox" id="inRoundInt">
+            <label for="inRoundInt" style="margin:0;cursor:pointer;">Round To Integer</label>
+          </div>
+        </div>
+        <div class="formula-note" id="formulaHint" style="margin-top:8px;"></div>
+        <div id="keyframeSection" class="hidden" style="margin-top:10px;">
+          <h3 style="margin-bottom:6px;">
+            <span>Piecewise Keyframes</span>
+            <button id="btnAddKf" class="small">+ Keyframe</button>
+          </h3>
+          <div id="keyframeList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-body hidden" id="side-combat">
+      <div class="card">
+        <h3>Combat &amp; Armor Formulas</h3>
+        <div class="field-grid">
+          <div class="field full">
+            <label>Armor Formula</label>
+            <select id="inArmorFormula">
+              <option value="HyperbolicDefOverDefPlusK">Hyperbolic: DEF / (DEF + K)</option>
+              <option value="FlatSubtraction">Flat Subtraction: ATK - DEF</option>
+              <option value="PercentCapped">Percent Capped: DEF / K</option>
+            </select>
+          </div>
+          <div class="field"><label>Armor Constant K</label><input type="number" step="any" id="inArmorK"></div>
+          <div class="field"><label>Max Mitigation (0..0.99)</label><input type="number" step="0.01" min="0" max="0.99" id="inMaxMit"></div>
+          <div class="field"><label>Flat Armor Pen</label><input type="number" step="any" id="inFlatPen"></div>
+          <div class="field"><label>Percent Armor Pen (0..1)</label><input type="number" step="0.01" min="0" max="1" id="inPctPen"></div>
+          <div class="field"><label>Crit Chance (0..1)</label><input type="number" step="0.01" min="0" max="1" id="inCritChance"></div>
+          <div class="field"><label>Crit Multiplier</label><input type="number" step="0.05" min="1" id="inCritMult"></div>
+          <div class="field"><label>Elemental Resist (-1..0.9)</label><input type="number" step="0.05" min="-1" max="0.9" id="inElemResist"></div>
+          <div class="field"><label>Min Damage Floor</label><input type="number" step="any" min="0" id="inMinDmg"></div>
+          <div class="field full"><label>Attacks Per Second (APS)</label><input type="number" step="0.05" min="0.05" id="inAps"></div>
+        </div>
+        <div class="formula-note" style="margin-top:10px;">
+          EffArmor = max(0, DEF * (1 - %Pen) - FlatPen)<br>
+          EHP = HP / ((1 - ArmorMit) * (1 - ElemRes))
+        </div>
+      </div>
+    </div>
+
+    <div class="side-body hidden" id="side-buffs">
+      <div class="card">
+        <h3>
+          <span>Modifier Sandbox</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btnTickBuffs" class="small">Tick +5s</button>
+            <button id="btnAddBuff" class="primary small">+ Buff</button>
+          </div>
+        </h3>
+        <div class="formula-note" style="margin-bottom:8px;">
+          Final = ((Base + &Sigma;Flat) &times; (1 + &Sigma;%Add)) &times; &Pi;(1 + %Mult)^stacks
+        </div>
+        <div id="buffList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="view-tabs">
+      <div class="view-tabs-left">
+        <button class="view-tab active" data-view="charts">Growth &amp; TTK Charts</button>
+        <button class="view-tab" data-view="duel">Duel &amp; Balance Audit</button>
+        <button class="view-tab" data-view="export">Export Studio</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-dim);">
+        <span>Inspect Lv: <strong id="lblInspectLv" style="color:#fff;">20</strong></span>
+        <input type="range" id="sliderInspectLv" min="1" max="20" value="10" style="width:140px;">
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-label">Player HP</div><div class="k-val" id="kpiPlayerHp">-</div><div class="k-sub" id="kpiPlayerHpSub">Base</div></div>
+      <div class="kpi accent"><div class="k-label">Player ATK</div><div class="k-val" id="kpiPlayerAtk">-</div><div class="k-sub" id="kpiPlayerAtkSub">w/ Buffs</div></div>
+      <div class="kpi"><div class="k-label">Enemy EHP</div><div class="k-val" id="kpiEnemyEhp">-</div><div class="k-sub" id="kpiEnemyMitSub">Mitigation</div></div>
+      <div class="kpi green"><div class="k-label">Expected DPS</div><div class="k-val" id="kpiDps">-</div><div class="k-sub" id="kpiAvgHitSub">Avg Hit</div></div>
+      <div class="kpi amber"><div class="k-label">Time To Kill</div><div class="k-val" id="kpiTtk">-</div><div class="k-sub" id="kpiHitsSub">Hits</div></div>
+      <div class="kpi"><div class="k-label">Audit Status</div><div class="k-val" id="kpiWarnings">0</div><div class="k-sub" id="kpiWarnSub">Warnings</div></div>
+    </div>
+
+    <section id="view-charts" class="charts-grid">
+      <div class="chart-card wide">
+        <div class="chart-head">
+          <h2>Multi-Stat Growth Curves (Lv <span id="lblRange1">1-99</span>)</h2>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <label style="font-size:11.5px;color:var(--text-dim);display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="chkNormalize" checked> Normalized (0-100%)
+            </label>
+            <div class="legend" id="legendGrowth"></div>
+          </div>
+        </div>
+        <canvas id="chartGrowth" width="960" height="250"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h2>Effective HP &amp; Time-to-Kill (TTK) vs Enemy</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>Enemy EHP</span>
+            <span class="legend-item"><span class="dot" style="background:#f59e0b"></span>TTK (sec)</span>
+          </div>
+        </div>
+        <canvas id="chartTtk" width="480" height="230"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h2>DPS vs Armor Breakpoint Curve</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:#34d399"></span>Expected DPS</span>
+            <span class="legend-item"><span class="dot" style="background:#f87171"></span>Current Enemy DEF</span>
+          </div>
+        </div>
+        <canvas id="chartArmor" width="480" height="230"></canvas>
+      </div>
+    </section>
+
+    <section id="view-duel" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="charts-grid">
+        <div class="card">
+          <h3>Interactive Combat Duel Calculator</h3>
+          <div class="field-grid" style="margin-bottom:10px;">
+            <div class="field">
+              <label>Player Level: <span id="lblDuelPLv">25</span></label>
+              <input type="range" id="inDuelPLv" min="1" max="20" value="10">
+            </div>
+            <div class="field">
+              <label>Enemy Level: <span id="lblDuelELv">25</span></label>
+              <input type="range" id="inDuelELv" min="1" max="20" value="10">
+            </div>
+          </div>
+          <div id="duelMetrics" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:var(--mono);font-size:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Balance Audit Warnings</h3>
+          <div class="warn-list" id="auditList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Level Progression Table</h3>
+        <div class="table-wrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-export" class="hidden">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="exp-tab active" data-exp="json">Unity JSON</button>
+            <button class="exp-tab" data-exp="csv">CSV Table [PRO]</button>
+            <button class="exp-tab" data-exp="csharp">C# Snippet [PRO]</button>
+            <button class="exp-tab" data-exp="godot">Godot .tres [PRO]</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCopyExport" class="small">Copy</button>
+            <button id="btnDownloadExport" class="primary small">Download</button>
+          </div>
+        </div>
+        <textarea id="exportArea" class="export-box" readonly></textarea>
+        <div id="exportProLock" class="pro-lock hidden">
+          <strong style="font-size:15px;color:#fde68a;">Pro Export Format</strong>
+          <p style="color:var(--text-dim);max-width:460px;">CSV level tables, C# ScriptableObject generators, Godot .tres resources, and Lv 21-100+ unlocked curves are included in StatCurve Pro ($7.99).</p>
+          <a class="btn-link upgrade" href="https://wuyoung.gumroad.com/l/statcurve-pro" target="_blank" rel="noopener">Upgrade to StatCurve Pro &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const IS_LITE = true;
+  const LITE_MAX_LEVEL = 20;
+  const MAX_SAFE_VALUE = 1e15;
+  const COLORS = ["#38bdf8", "#f87171", "#34d399", "#f59e0b", "#a78bfa", "#f472b6"];
+
+  function sanitize(v, fallback) {
+    if (fallback === undefined) fallback = 0;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function evaluateCurve(def, level) {
+    if (!def) return 0;
+    const lv = level < 1 ? 1 : Math.floor(level);
+    const x = lv - 1;
+    const baseVal = sanitize(def.baseValue, 0);
+    const growth = sanitize(def.growthPerLevel, 0);
+    const k = sanitize(def.exponentOrK, 1);
+    const mid = sanitize(def.midLevel, 50);
+    const floor = sanitize(def.minFloor, 0);
+    const cap = sanitize(def.maxCap, 0);
+
+    let raw;
+    switch (def.curveMode) {
+      case "Linear":
+        raw = baseVal + growth * x;
+        break;
+      case "Quadratic":
+        raw = baseVal + growth * x + k * x * x;
+        break;
+      case "Exponential": {
+        const rate = k > 0 ? clamp(k, 0.0001, 100.0) : 1.0;
+        let pow = Math.pow(rate, x);
+        if (!Number.isFinite(pow) || pow > MAX_SAFE_VALUE) pow = MAX_SAFE_VALUE;
+        raw = baseVal * pow + growth * x;
+        break;
+      }
+      case "Logarithmic": {
+        const safeK = k > 0 ? k : 1.0;
+        raw = baseVal + growth * Math.log(1.0 + safeK * x);
+        break;
+      }
+      case "LogisticS": {
+        const steep = Math.abs(k) > 1e-9 ? k : 0.1;
+        const arg = -steep * (lv - mid);
+        let sigmoid;
+        if (arg > 60.0) sigmoid = 0.0;
+        else if (arg < -60.0) sigmoid = 1.0;
+        else sigmoid = 1.0 / (1.0 + Math.exp(arg));
+        raw = baseVal + growth * sigmoid;
+        break;
+      }
+      case "PiecewiseTable":
+        raw = evaluatePiecewise(def.keyframes, lv, baseVal);
+        break;
+      default:
+        raw = baseVal;
+        break;
+    }
+
+    if (Number.isNaN(raw)) raw = floor;
+    else if (raw === Infinity || raw > MAX_SAFE_VALUE) raw = cap > 0 ? cap : MAX_SAFE_VALUE;
+    else if (raw === -Infinity || raw < -MAX_SAFE_VALUE) raw = floor;
+
+    if (raw < floor) raw = floor;
+    if (cap > 0 && raw > cap) raw = cap;
+    if (def.roundToInt) raw = Math.floor(raw + 0.5);
+    return raw;
+  }
+
+  function evaluatePiecewise(keyframes, level, fallback) {
+    if (!Array.isArray(keyframes) || keyframes.length === 0) return fallback;
+    const indexed = [];
+    for (let i = 0; i < keyframes.length; i++) {
+      if (keyframes[i]) indexed.push({ i: i, kf: keyframes[i] });
+    }
+    if (indexed.length === 0) return fallback;
+
+    indexed.sort(function (a, b) {
+      const cmp = a.kf.level - b.kf.level;
+      return cmp !== 0 ? cmp : a.i - b.i;
+    });
+
+    const sorted = [];
+    for (let i = 0; i < indexed.length; i++) {
+      const kf = indexed[i].kf;
+      if (sorted.length > 0 && sorted[sorted.length - 1].level === kf.level) {
+        sorted[sorted.length - 1] = kf;
+      } else {
+        sorted.push(kf);
+      }
+    }
+
+    if (level <= sorted[0].level) return sanitize(sorted[0].value, fallback);
+    const lastIdx = sorted.length - 1;
+    if (level >= sorted[lastIdx].level) return sanitize(sorted[lastIdx].value, fallback);
+
+    for (let i = 0; i < lastIdx; i++) {
+      const k0 = sorted[i];
+      const k1 = sorted[i + 1];
+      if (level >= k0.level && level <= k1.level) {
+        const span = k1.level - k0.level;
+        if (span <= 0) return sanitize(k1.value, fallback);
+        const t = (level - k0.level) / span;
+        const v0 = sanitize(k0.value, fallback);
+        const v1 = sanitize(k1.value, fallback);
+        return v0 + (v1 - v0) * t;
+      }
+    }
+    return fallback;
+  }
+
+  function evaluateStatWithModifiers(baseValue, statId, modifiers) {
+    const baseVal = sanitize(baseValue, 0);
+    let sumFlat = 0;
+    let sumPctAdd = 0;
+    let prodPctMult = 1;
+    let hasOverride = false;
+    let bestOverridePriority = -2147483648;
+    let overrideVal = 0;
+
+    if (Array.isArray(modifiers)) {
+      const target = String(statId || "").toLowerCase();
+      for (let i = 0; i < modifiers.length; i++) {
+        const mod = modifiers[i];
+        if (!mod || mod.enabled === false) continue;
+        if ((mod.stackCount || 0) <= 0) continue;
+        if (String(mod.statId || "").toLowerCase() !== target) continue;
+
+        const v = sanitize(mod.value, 0);
+        const stacks = Math.max(1, Math.floor(mod.stackCount || 1));
+
+        switch (mod.op) {
+          case "Flat":
+            sumFlat += v * stacks;
+            break;
+          case "PercentAdd":
+            sumPctAdd += v * stacks;
+            break;
+          case "PercentMult":
+            prodPctMult *= Math.pow(1.0 + v, stacks);
+            break;
+          case "Override": {
+            const pri = Math.floor(sanitize(mod.priority, 0));
+            if (!hasOverride || pri >= bestOverridePriority) {
+              hasOverride = true;
+              bestOverridePriority = pri;
+              overrideVal = v;
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    const res = hasOverride ? overrideVal : ((baseVal + sumFlat) * (1.0 + sumPctAdd)) * prodPctMult;
+    return sanitize(res, 0);
+  }
+
+  function evaluateCombat(attackerAtk, defenderHp, defenderDef, config) {
+    const cfg = config || {};
+    const rawAtk = Math.max(0.0, sanitize(attackerAtk, 0.0));
+    const hp = Math.max(1.0, sanitize(defenderHp, 1.0));
+    const def = sanitize(defenderDef, 0.0);
+
+    const flatPen = Math.max(0.0, sanitize(cfg.flatArmorPen, 0.0));
+    const pctPen = clamp(sanitize(cfg.percentArmorPen, 0.0), 0.0, 1.0);
+    const effectiveArmor = Math.max(0.0, def * (1.0 - pctPen) - flatPen);
+
+    const maxMit = clamp(sanitize(cfg.maxMitigation, 0.85), 0.0, 0.99);
+    const armorK = Math.max(1.0, sanitize(cfg.armorConstantK, 100.0));
+    const elemResist = clamp(sanitize(cfg.elementalResist, 0.0), -1.0, 0.9);
+    const minDmg = Math.max(0.0, sanitize(cfg.minDamage, 1.0));
+    const critChance = clamp(sanitize(cfg.critChance, 0.0), 0.0, 1.0);
+    const critMult = Math.max(1.0, sanitize(cfg.critMultiplier, 1.5));
+    const aps = Math.max(0.01, sanitize(cfg.attacksPerSecond, 1.0));
+
+    let armorMit, postArmor;
+    switch (cfg.armorFormula) {
+      case "FlatSubtraction":
+        if (rawAtk > 1e-9) {
+          const rawSub = Math.max(0.0, rawAtk - effectiveArmor);
+          const rawMit = 1.0 - (rawSub / rawAtk);
+          armorMit = clamp(rawMit, 0.0, maxMit);
+          postArmor = rawAtk * (1.0 - armorMit);
+        } else {
+          armorMit = 0.0;
+          postArmor = 0.0;
+        }
+        break;
+      case "PercentCapped":
+        armorMit = clamp(effectiveArmor / armorK, 0.0, maxMit);
+        postArmor = rawAtk * (1.0 - armorMit);
+        break;
+      case "HyperbolicDefOverDefPlusK":
+      default:
+        armorMit = clamp(effectiveArmor / (effectiveArmor + armorK), 0.0, maxMit);
+        postArmor = rawAtk * (1.0 - armorMit);
+        break;
+    }
+
+    const elemMult = 1.0 - elemResist;
+    const nonCrit = Math.max(minDmg, postArmor * elemMult);
+    const critHit = Math.max(minDmg, nonCrit * critMult);
+    const avgHit = nonCrit * (1.0 - critChance) + critHit * critChance;
+    const dps = avgHit * aps;
+
+    const totalDamageMult = (1.0 - armorMit) * elemMult;
+    const ehp = totalDamageMult > 1e-6 ? (hp / totalDamageMult) : (hp * 1e6);
+    const ttk = dps > 1e-6 ? (hp / dps) : 1e6;
+    const htk = avgHit > 1e-6 ? Math.min(2147483647, Math.ceil(hp / avgHit)) : 2147483647;
+
+    return {
+      rawAttack: rawAtk,
+      effectiveArmor: effectiveArmor,
+      mitigationRatio: armorMit,
+      expectedNonCritHit: nonCrit,
+      expectedCritHit: critHit,
+      expectedAvgHit: avgHit,
+      expectedDps: dps,
+      targetEffectiveHp: ehp,
+      expectedTimeToKillSeconds: ttk,
+      hitsToKill: htk
+    };
+  }
+
+  function evalProfileStat(profile, statId, level, applyBuffs) {
+    if (applyBuffs === undefined) applyBuffs = true;
+    const curve = (profile.curves || []).find(function (c) { return c.statId.toLowerCase() === statId.toLowerCase(); });
+    const base = curve ? evaluateCurve(curve, level) : 0;
+    return applyBuffs ? evaluateStatWithModifiers(base, statId, profile.defaultBuffs) : base;
+  }
+
+  function auditBalance(playerProfile, enemyProfile, minLv, maxLv) {
+    const warnings = [];
+    if (!playerProfile || !enemyProfile) return warnings;
+    const start = Math.max(1, minLv);
+    const end = Math.max(start, maxLv);
+
+    let prevTtk = -1;
+    let repOverflow = false, repWall = false, repTtk = false, repOneP = false, repOneE = false;
+
+    for (let lv = start; lv <= end; lv++) {
+      const pHp = evalProfileStat(playerProfile, "hp", lv, true);
+      const pAtk = evalProfileStat(playerProfile, "atk", lv, true);
+      const pDef = evalProfileStat(playerProfile, "def", lv, true);
+      const eHp = evalProfileStat(enemyProfile, "hp", lv, true);
+      const eAtk = evalProfileStat(enemyProfile, "atk", lv, true);
+      const eDef = evalProfileStat(enemyProfile, "def", lv, true);
+
+      if (!repOverflow && (pHp > 1e7 || pAtk > 1e7 || eHp > 1e7 || eAtk > 1e7)) {
+        repOverflow = true;
+        warnings.push({ level: lv, severity: "Critical", code: "OVERFLOW_RISK", message: "Lv " + lv + ": Uncapped stat exceeds 10,000,000. Consider setting maxCap or lowering exponent." });
+      }
+
+      const pVsE = evaluateCombat(pAtk, eHp, eDef, playerProfile.combatConfig);
+      const eVsP = evaluateCombat(eAtk, pHp, pDef, enemyProfile.combatConfig);
+
+      const minFloorDps = Math.max(0.01, playerProfile.combatConfig.minDamage || 1) * Math.max(0.01, playerProfile.combatConfig.attacksPerSecond || 1);
+      if (!repWall && pAtk > minFloorDps * 2 && pVsE.expectedDps <= minFloorDps * 1.02) {
+        repWall = true;
+        warnings.push({ level: lv, severity: "Critical", code: "ARMOR_WALL", message: "Lv " + lv + ": Player damage is floored at minimum damage (" + pVsE.expectedAvgHit.toFixed(1) + "/hit) vs Enemy DEF " + eDef.toFixed(0) + "." });
+      }
+      if (!repTtk && pVsE.expectedTimeToKillSeconds > 30) {
+        repTtk = true;
+        warnings.push({ level: lv, severity: "Warning", code: "TTK_SPIKE", message: "Lv " + lv + ": Player TTK exceeds 30s (" + pVsE.expectedTimeToKillSeconds.toFixed(1) + "s, " + pVsE.hitsToKill + " hits)." });
+      }
+      if (!repOneP && eVsP.hitsToKill <= 1) {
+        repOneP = true;
+        warnings.push({ level: lv, severity: "Critical", code: "ONE_SHOT_PLAYER", message: "Lv " + lv + ": Enemy one-shots Player (Enemy hit " + eVsP.expectedAvgHit.toFixed(1) + " vs Player HP " + pHp.toFixed(1) + ")." });
+      }
+      if (!repOneE && pVsE.hitsToKill <= 1) {
+        repOneE = true;
+        warnings.push({ level: lv, severity: "Info", code: "ONE_SHOT_ENEMY", message: "Lv " + lv + ": Player one-shots Enemy (Player hit " + pVsE.expectedAvgHit.toFixed(1) + " vs Enemy HP " + eHp.toFixed(1) + ")." });
+      }
+      if (prevTtk > 0.5 && pVsE.expectedTimeToKillSeconds > prevTtk * 2.5) {
+        warnings.push({ level: lv, severity: "Warning", code: "TTK_CLIFF", message: "Lv " + lv + ": Sharp difficulty spike — TTK jumped from " + prevTtk.toFixed(1) + "s to " + pVsE.expectedTimeToKillSeconds.toFixed(1) + "s." });
+      }
+      prevTtk = pVsE.expectedTimeToKillSeconds;
+    }
+    return warnings;
+  }
+
+  window.StatCurveEngine = {
+    evaluateCurve: evaluateCurve,
+    evaluateStatWithModifiers: evaluateStatWithModifiers,
+    evaluateCombat: evaluateCombat,
+    auditBalance: auditBalance
+  };
+
+  function getPresets() {
+    return [
+      {
+        presetId: "jrpg_hero_boss",
+        presetName: "JRPG Hero vs Boss (Lv 1-99)",
+        playerProfile: {
+          profileId: "jrpg_hero", profileName: "JRPG Hero (Lv 1-99)", minLevel: 1, maxLevel: 99,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Quadratic", baseValue: 180, growthPerLevel: 42, exponentOrK: 0.65, midLevel: 50, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Quadratic", baseValue: 28, growthPerLevel: 5.5, exponentOrK: 0.08, midLevel: 50, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Logarithmic", baseValue: 15, growthPerLevel: 48, exponentOrK: 0.45, midLevel: 50, maxCap: 0, minFloor: 0, roundToInt: true, keyframes: [] },
+            { statId: "xp", displayName: "XP to Next", curveMode: "Quadratic", baseValue: 100, growthPerLevel: 75, exponentOrK: 12, midLevel: 50, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "crit", displayName: "Crit %", curveMode: "Logarithmic", baseValue: 10, growthPerLevel: 8, exponentOrK: 0.2, midLevel: 50, maxCap: 45, minFloor: 0, roundToInt: false, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.85, flatArmorPen: 5, percentArmorPen: 0.05, critChance: 0.15, critMultiplier: 1.75, elementalResist: 0, minDamage: 1, attacksPerSecond: 1.0 },
+          defaultBuffs: [
+            { modifierId: "battle_cry", statId: "atk", sourceId: "skill_cry", op: "PercentAdd", value: 0.15, priority: 0, durationSeconds: 15, remainingSeconds: 15, maxStacks: 3, stackCount: 1, stackPolicy: "RefreshDuration", enabled: true },
+            { modifierId: "iron_ring", statId: "def", sourceId: "equip_ring", op: "Flat", value: 12, priority: 0, durationSeconds: 0, remainingSeconds: 0, maxStacks: 1, stackCount: 1, stackPolicy: "IgnoreIfPresent", enabled: true }
+          ]
+        },
+        enemyProfile: {
+          profileId: "jrpg_boss", profileName: "JRPG Boss (Lv 1-99)", minLevel: 1, maxLevel: 99,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "LogisticS", baseValue: 320, growthPerLevel: 22000, exponentOrK: 0.075, midLevel: 55, maxCap: 0, minFloor: 50, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Quadratic", baseValue: 22, growthPerLevel: 4.6, exponentOrK: 0.055, midLevel: 50, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Linear", baseValue: 18, growthPerLevel: 2.8, exponentOrK: 1, midLevel: 50, maxCap: 350, minFloor: 0, roundToInt: true, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.85, flatArmorPen: 0, percentArmorPen: 0, critChance: 0.08, critMultiplier: 1.5, elementalResist: 0, minDamage: 1, attacksPerSecond: 0.75 },
+          defaultBuffs: []
+        }
+      },
+      {
+        presetId: "roguelike_survivor",
+        presetName: "Roguelike Survivor Waves (1-30)",
+        playerProfile: {
+          profileId: "roguelike_player", profileName: "Survivor Hero (Waves 1-30)", minLevel: 1, maxLevel: 30,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Linear", baseValue: 120, growthPerLevel: 18, exponentOrK: 1, midLevel: 15, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Exponential", baseValue: 18, growthPerLevel: 4, exponentOrK: 1.095, midLevel: 15, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Linear", baseValue: 6, growthPerLevel: 2.2, exponentOrK: 1, midLevel: 15, maxCap: 120, minFloor: 0, roundToInt: true, keyframes: [] },
+            { statId: "xp", displayName: "XP to Next", curveMode: "Linear", baseValue: 40, growthPerLevel: 35, exponentOrK: 1, midLevel: 15, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "crit", displayName: "Crit %", curveMode: "Linear", baseValue: 12, growthPerLevel: 1.2, exponentOrK: 1, midLevel: 15, maxCap: 60, minFloor: 0, roundToInt: false, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 80, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.8, flatArmorPen: 4, percentArmorPen: 0.1, critChance: 0.22, critMultiplier: 1.8, elementalResist: 0, minDamage: 1, attacksPerSecond: 2.2 },
+          defaultBuffs: [
+            { modifierId: "frenzy_stack", statId: "atk", sourceId: "passive_frenzy", op: "PercentAdd", value: 0.08, priority: 0, durationSeconds: 8, remainingSeconds: 8, maxStacks: 5, stackCount: 3, stackPolicy: "RefreshDuration", enabled: true }
+          ]
+        },
+        enemyProfile: {
+          profileId: "roguelike_wave", profileName: "Survivor Wave Elite (1-30)", minLevel: 1, maxLevel: 30,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Exponential", baseValue: 85, growthPerLevel: 15, exponentOrK: 1.135, midLevel: 15, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Linear", baseValue: 10, growthPerLevel: 3.2, exponentOrK: 1, midLevel: 15, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Linear", baseValue: 5, growthPerLevel: 3.5, exponentOrK: 1, midLevel: 15, maxCap: 180, minFloor: 0, roundToInt: true, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 80, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.8, flatArmorPen: 0, percentArmorPen: 0, critChance: 0.05, critMultiplier: 1.4, elementalResist: 0, minDamage: 1, attacksPerSecond: 1.1 },
+          defaultBuffs: []
+        }
+      },
+      {
+        presetId: "arpg_endgame",
+        presetName: "ARPG Armor & Crit Endgame (Lv 1-100)",
+        playerProfile: {
+          profileId: "arpg_slayer", profileName: "ARPG Endgame Slayer (Lv 1-100)", minLevel: 1, maxLevel: 100,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "LogisticS", baseValue: 250, growthPerLevel: 6500, exponentOrK: 0.06, midLevel: 52, maxCap: 0, minFloor: 100, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Quadratic", baseValue: 45, growthPerLevel: 14, exponentOrK: 0.22, midLevel: 50, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "LogisticS", baseValue: 30, growthPerLevel: 920, exponentOrK: 0.065, midLevel: 50, maxCap: 1200, minFloor: 0, roundToInt: true, keyframes: [] },
+            { statId: "xp", displayName: "XP to Next", curveMode: "Exponential", baseValue: 200, growthPerLevel: 100, exponentOrK: 1.07, midLevel: 50, maxCap: 0, minFloor: 100, roundToInt: true, keyframes: [] },
+            { statId: "crit", displayName: "Crit %", curveMode: "LogisticS", baseValue: 10, growthPerLevel: 45, exponentOrK: 0.08, midLevel: 45, maxCap: 75, minFloor: 0, roundToInt: false, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 250, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.85, flatArmorPen: 35, percentArmorPen: 0.25, critChance: 0.45, critMultiplier: 2.2, elementalResist: 0.25, minDamage: 5, attacksPerSecond: 1.8 },
+          defaultBuffs: [
+            { modifierId: "berserk_aura", statId: "atk", sourceId: "aura_berserk", op: "PercentMult", value: 0.2, priority: 0, durationSeconds: 0, remainingSeconds: 0, maxStacks: 2, stackCount: 1, stackPolicy: "RefreshDuration", enabled: true },
+            { modifierId: "weapon_flat", statId: "atk", sourceId: "equip_weapon", op: "Flat", value: 65, priority: 0, durationSeconds: 0, remainingSeconds: 0, maxStacks: 1, stackCount: 1, stackPolicy: "IgnoreIfPresent", enabled: true }
+          ]
+        },
+        enemyProfile: {
+          profileId: "arpg_warden", profileName: "ARPG Rift Warden (Lv 1-100)", minLevel: 1, maxLevel: 100,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Quadratic", baseValue: 500, growthPerLevel: 180, exponentOrK: 5.5, midLevel: 50, maxCap: 0, minFloor: 100, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Quadratic", baseValue: 35, growthPerLevel: 8.5, exponentOrK: 0.08, midLevel: 50, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Quadratic", baseValue: 40, growthPerLevel: 9, exponentOrK: 0.06, midLevel: 50, maxCap: 1500, minFloor: 0, roundToInt: true, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 250, armorFormula: "HyperbolicDefOverDefPlusK", maxMitigation: 0.85, flatArmorPen: 0, percentArmorPen: 0, critChance: 0.12, critMultiplier: 1.6, elementalResist: 0, minDamage: 5, attacksPerSecond: 1.0 },
+          defaultBuffs: []
+        }
+      },
+      {
+        presetId: "tactical_rpg_tiers",
+        presetName: "Tactical RPG Unit Tiers (Lv 1-40)",
+        playerProfile: {
+          profileId: "trpg_knight", profileName: "Tactical RPG Knight (Lv 1-40)", minLevel: 1, maxLevel: 40,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "PiecewiseTable", baseValue: 32, growthPerLevel: 0, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [{ level: 1, value: 32 }, { level: 10, value: 58 }, { level: 11, value: 74 }, { level: 20, value: 102 }, { level: 21, value: 126 }, { level: 30, value: 160 }, { level: 40, value: 210 }] },
+            { statId: "atk", displayName: "ATK", curveMode: "PiecewiseTable", baseValue: 14, growthPerLevel: 0, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [{ level: 1, value: 14 }, { level: 10, value: 24 }, { level: 11, value: 31 }, { level: 20, value: 42 }, { level: 21, value: 51 }, { level: 30, value: 64 }, { level: 40, value: 82 }] },
+            { statId: "def", displayName: "DEF", curveMode: "PiecewiseTable", baseValue: 6, growthPerLevel: 0, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 0, roundToInt: true, keyframes: [{ level: 1, value: 6 }, { level: 10, value: 13 }, { level: 11, value: 18 }, { level: 20, value: 26 }, { level: 21, value: 33 }, { level: 30, value: 42 }, { level: 40, value: 54 }] },
+            { statId: "xp", displayName: "XP to Next", curveMode: "Linear", baseValue: 100, growthPerLevel: 0, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 100, roundToInt: true, keyframes: [] },
+            { statId: "crit", displayName: "Crit %", curveMode: "Linear", baseValue: 8, growthPerLevel: 0.45, exponentOrK: 1, midLevel: 20, maxCap: 35, minFloor: 0, roundToInt: false, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "FlatSubtraction", maxMitigation: 0.85, flatArmorPen: 2, percentArmorPen: 0, critChance: 0.12, critMultiplier: 2.0, elementalResist: 0, minDamage: 1, attacksPerSecond: 0.8 },
+          defaultBuffs: [
+            { modifierId: "high_ground", statId: "atk", sourceId: "terrain", op: "Flat", value: 4, priority: 0, durationSeconds: 0, remainingSeconds: 0, maxStacks: 1, stackCount: 1, stackPolicy: "IgnoreIfPresent", enabled: true }
+          ]
+        },
+        enemyProfile: {
+          profileId: "trpg_paladin", profileName: "Tactical Enemy Vanguard (Lv 1-40)", minLevel: 1, maxLevel: 40,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Linear", baseValue: 36, growthPerLevel: 4.8, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Linear", baseValue: 12, growthPerLevel: 1.65, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Linear", baseValue: 5, growthPerLevel: 1.25, exponentOrK: 1, midLevel: 20, maxCap: 0, minFloor: 0, roundToInt: true, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "FlatSubtraction", maxMitigation: 0.85, flatArmorPen: 0, percentArmorPen: 0, critChance: 0.08, critMultiplier: 2.0, elementalResist: 0, minDamage: 1, attacksPerSecond: 0.8 },
+          defaultBuffs: []
+        }
+      },
+      {
+        presetId: "idle_prestige",
+        presetName: "Idle Prestige Exponential (Lv 1-60)",
+        playerProfile: {
+          profileId: "idle_hero", profileName: "Idle Prestige Hero (Lv 1-60)", minLevel: 1, maxLevel: 60,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Exponential", baseValue: 100, growthPerLevel: 0, exponentOrK: 1.18, midLevel: 30, maxCap: 5000000, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Exponential", baseValue: 25, growthPerLevel: 0, exponentOrK: 1.19, midLevel: 30, maxCap: 2000000, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Logarithmic", baseValue: 10, growthPerLevel: 18, exponentOrK: 0.8, midLevel: 30, maxCap: 80, minFloor: 0, roundToInt: true, keyframes: [] },
+            { statId: "xp", displayName: "Gold Cost", curveMode: "Exponential", baseValue: 50, growthPerLevel: 0, exponentOrK: 1.24, midLevel: 30, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "crit", displayName: "Crit %", curveMode: "Linear", baseValue: 15, growthPerLevel: 0.7, exponentOrK: 1, midLevel: 30, maxCap: 65, minFloor: 0, roundToInt: false, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "PercentCapped", maxMitigation: 0.75, flatArmorPen: 0, percentArmorPen: 0.15, critChance: 0.3, critMultiplier: 2.5, elementalResist: 0, minDamage: 1, attacksPerSecond: 2.5 },
+          defaultBuffs: [
+            { modifierId: "prestige_mult", statId: "atk", sourceId: "prestige", op: "PercentMult", value: 0.25, priority: 0, durationSeconds: 0, remainingSeconds: 0, maxStacks: 5, stackCount: 2, stackPolicy: "RefreshDuration", enabled: true }
+          ]
+        },
+        enemyProfile: {
+          profileId: "idle_stage_boss", profileName: "Idle Stage Boss (Lv 1-60)", minLevel: 1, maxLevel: 60,
+          curves: [
+            { statId: "hp", displayName: "HP", curveMode: "Exponential", baseValue: 220, growthPerLevel: 0, exponentOrK: 1.21, midLevel: 30, maxCap: 0, minFloor: 10, roundToInt: true, keyframes: [] },
+            { statId: "atk", displayName: "ATK", curveMode: "Exponential", baseValue: 16, growthPerLevel: 0, exponentOrK: 1.165, midLevel: 30, maxCap: 0, minFloor: 1, roundToInt: true, keyframes: [] },
+            { statId: "def", displayName: "DEF", curveMode: "Linear", baseValue: 8, growthPerLevel: 1.1, exponentOrK: 1, midLevel: 30, maxCap: 75, minFloor: 0, roundToInt: true, keyframes: [] }
+          ],
+          combatConfig: { armorConstantK: 100, armorFormula: "PercentCapped", maxMitigation: 0.75, flatArmorPen: 0, percentArmorPen: 0, critChance: 0.05, critMultiplier: 1.5, elementalResist: 0, minDamage: 1, attacksPerSecond: 1.0 },
+          defaultBuffs: []
+        }
+      }
+    ];
+  }
+
+  const PRESETS = getPresets();
+  const state = {
+    presetId: PRESETS[0].presetId,
+    player: null,
+    enemy: null,
+    selectedCurveIdx: 0,
+    inspectLv: IS_LITE ? 10 : 25,
+    duelPLv: IS_LITE ? 10 : 25,
+    duelELv: IS_LITE ? 10 : 25,
+    activeView: "charts",
+    activeExport: "json",
+    normalizeGrowth: true
+  };
+
+  function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function loadPreset(presetId) {
+    const p = PRESETS.find(function (x) { return x.presetId === presetId; }) || PRESETS[0];
+    state.presetId = p.presetId;
+    state.player = deepClone(p.playerProfile);
+    state.enemy = deepClone(p.enemyProfile);
+    if (IS_LITE) {
+      state.player.maxLevel = Math.min(state.player.maxLevel, LITE_MAX_LEVEL);
+      state.enemy.maxLevel = Math.min(state.enemy.maxLevel, LITE_MAX_LEVEL);
+    }
+    state.selectedCurveIdx = 0;
+    state.inspectLv = clamp(Math.round(state.player.maxLevel * 0.35), state.player.minLevel, state.player.maxLevel);
+    state.duelPLv = state.inspectLv;
+    state.duelELv = state.inspectLv;
+    syncAllInputs();
+    renderAll();
+  }
+
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return "INF";
+    const a = Math.abs(n);
+    if (a >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (a >= 1e4) return (n / 1e3).toFixed(1) + "K";
+    if (Math.abs(n - Math.round(n)) < 1e-4) return String(Math.round(n));
+    return n.toFixed(1);
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function initPresetDropdown() {
+    const sel = $("presetSelect");
+    sel.innerHTML = "";
+    PRESETS.forEach(function (p, idx) {
+      const opt = document.createElement("option");
+      opt.value = p.presetId;
+      opt.textContent = (IS_LITE && idx > 0) ? p.presetName + " [PRO]" : p.presetName;
+      if (IS_LITE && idx > 0) opt.disabled = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", function () { loadPreset(sel.value); });
+    $("btnResetPreset").addEventListener("click", function () { loadPreset(state.presetId); });
+    const qExp = $("btnQuickExport");
+    if (qExp) {
+      qExp.addEventListener("click", function () {
+        switchView("export");
+        state.activeExport = "json";
+        renderExport();
+      });
+    }
+  }
+
+  function syncAllInputs() {
+    $("presetSelect").value = state.presetId;
+    $("inMinLv").value = state.player.minLevel;
+    $("inMaxLv").value = state.player.maxLevel;
+
+    const maxLv = state.player.maxLevel;
+    const minLv = state.player.minLevel;
+    ["sliderInspectLv", "inDuelPLv", "inDuelELv"].forEach(function (id) {
+      const el = $(id);
+      el.min = minLv;
+      el.max = maxLv;
+    });
+    $("sliderInspectLv").value = state.inspectLv;
+    $("inDuelPLv").value = state.duelPLv;
+    $("inDuelELv").value = state.duelELv;
+
+    const cfg = state.player.combatConfig;
+    $("inArmorFormula").value = cfg.armorFormula;
+    $("inArmorK").value = cfg.armorConstantK;
+    $("inMaxMit").value = cfg.maxMitigation;
+    $("inFlatPen").value = cfg.flatArmorPen;
+    $("inPctPen").value = cfg.percentArmorPen;
+    $("inCritChance").value = cfg.critChance;
+    $("inCritMult").value = cfg.critMultiplier;
+    $("inElemResist").value = cfg.elementalResist;
+    $("inMinDmg").value = cfg.minDamage;
+    $("inAps").value = cfg.attacksPerSecond;
+
+    renderStatPills();
+    syncCurveInputs();
+    renderBuffList();
+  }
+
+  function renderStatPills() {
+    const wrap = $("statPills");
+    wrap.innerHTML = "";
+    state.player.curves.forEach(function (c, idx) {
+      const btn = document.createElement("button");
+      btn.className = "stat-pill" + (idx === state.selectedCurveIdx ? " active" : "");
+      btn.textContent = c.displayName;
+      btn.addEventListener("click", function () {
+        state.selectedCurveIdx = idx;
+        renderStatPills();
+        syncCurveInputs();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function syncCurveInputs() {
+    const c = state.player.curves[state.selectedCurveIdx];
+    if (!c) return;
+    $("inStatId").value = c.statId;
+    $("inDisplayName").value = c.displayName;
+    $("inCurveMode").value = c.curveMode;
+    $("inBaseVal").value = c.baseValue;
+    $("inGrowth").value = c.growthPerLevel;
+    $("inExpK").value = c.exponentOrK;
+    $("inMidLv").value = c.midLevel;
+    $("inMinFloor").value = c.minFloor;
+    $("inMaxCap").value = c.maxCap;
+    $("inRoundInt").checked = !!c.roundToInt;
+
+    const hints = {
+      Linear: "v = base + growth * (lv - 1)",
+      Quadratic: "v = base + growth * x + k * x^2",
+      Exponential: "v = base * k^(lv - 1) + growth * (lv - 1)",
+      Logarithmic: "v = base + growth * ln(1 + k * (lv - 1))",
+      LogisticS: "v = base + growth / (1 + e^(-k * (lv - midLv)))",
+      PiecewiseTable: "Linearly interpolated between sorted keyframes"
+    };
+    $("formulaHint").textContent = hints[c.curveMode] || "";
+
+    const kfSec = $("keyframeSection");
+    if (c.curveMode === "PiecewiseTable") {
+      kfSec.classList.remove("hidden");
+      renderKeyframes(c);
+    } else {
+      kfSec.classList.add("hidden");
+    }
+  }
+
+  function renderKeyframes(curve) {
+    const list = $("keyframeList");
+    list.innerHTML = "";
+    curve.keyframes = curve.keyframes || [];
+    curve.keyframes.forEach(function (kf, idx) {
+      const row = document.createElement("div");
+      row.className = "kf-row";
+      const inLv = document.createElement("input");
+      inLv.type = "number"; inLv.min = "1"; inLv.value = kf.level;
+      inLv.addEventListener("input", function () { kf.level = Math.max(1, parseInt(inLv.value, 10) || 1); renderAll(); });
+      const inVal = document.createElement("input");
+      inVal.type = "number"; inVal.step = "any"; inVal.value = kf.value;
+      inVal.addEventListener("input", function () { kf.value = parseFloat(inVal.value) || 0; renderAll(); });
+      const del = document.createElement("button");
+      del.className = "danger small"; del.textContent = "x";
+      del.addEventListener("click", function () { curve.keyframes.splice(idx, 1); renderKeyframes(curve); renderAll(); });
+      row.append(inLv, inVal, del);
+      list.appendChild(row);
+    });
+  }
+
+  function renderBuffList() {
+    const list = $("buffList");
+    list.innerHTML = "";
+    state.player.defaultBuffs.forEach(function (m, idx) {
+      const box = document.createElement("div");
+      box.className = "buff-item" + (m.enabled === false ? " disabled" : "");
+
+      const head = document.createElement("div");
+      head.className = "buff-head";
+      const left = document.createElement("label");
+      left.style.cssText = "display:flex;align-items:center;gap:6px;cursor:pointer;";
+      const chk = document.createElement("input");
+      chk.type = "checkbox"; chk.checked = m.enabled !== false;
+      chk.addEventListener("change", function () { m.enabled = chk.checked; renderBuffList(); renderAll(); });
+      const title = document.createElement("span");
+      title.className = "buff-title";
+      title.textContent = m.modifierId + " (" + m.statId.toUpperCase() + ")";
+      left.append(chk, title);
+
+      const del = document.createElement("button");
+      del.className = "danger small"; del.textContent = "Remove";
+      del.addEventListener("click", function () { state.player.defaultBuffs.splice(idx, 1); renderBuffList(); renderAll(); });
+      head.append(left, del);
+
+      const grid = document.createElement("div");
+      grid.className = "field-grid";
+      grid.innerHTML =
+        '<div class="field"><label>Stat</label><input type="text" data-k="statId" value="' + m.statId + '"></div>' +
+        '<div class="field"><label>Op</label><select data-k="op">' +
+          '<option value="Flat"' + (m.op === "Flat" ? " selected" : "") + '>Flat</option>' +
+          '<option value="PercentAdd"' + (m.op === "PercentAdd" ? " selected" : "") + '>PercentAdd</option>' +
+          '<option value="PercentMult"' + (m.op === "PercentMult" ? " selected" : "") + '>PercentMult</option>' +
+          '<option value="Override"' + (m.op === "Override" ? " selected" : "") + '>Override</option>' +
+        '</select></div>' +
+        '<div class="field"><label>Value</label><input type="number" step="any" data-k="value" value="' + m.value + '"></div>' +
+        '<div class="field"><label>Stacks (Max ' + m.maxStacks + ')</label><input type="number" min="1" max="' + m.maxStacks + '" data-k="stackCount" value="' + m.stackCount + '"></div>' +
+        '<div class="field"><label>Duration (s)</label><input type="number" step="any" min="0" data-k="durationSeconds" value="' + m.durationSeconds + '"></div>' +
+        '<div class="field"><label>Remaining (s)</label><input type="number" step="any" min="0" data-k="remainingSeconds" value="' + m.remainingSeconds + '"></div>';
+
+      grid.querySelectorAll("input,select").forEach(function (el) {
+        el.addEventListener("input", function () {
+          const k = el.dataset.k;
+          if (k === "statId" || k === "op") m[k] = el.value;
+          else if (k === "stackCount") m[k] = clamp(parseInt(el.value, 10) || 1, 1, Math.max(1, m.maxStacks));
+          else m[k] = parseFloat(el.value) || 0;
+          renderAll();
+        });
+      });
+
+      box.append(head, grid);
+      list.appendChild(box);
+    });
+  }
+
+  function renderAll() {
+    const lv = clamp(state.inspectLv, state.player.minLevel, state.player.maxLevel);
+    state.inspectLv = lv;
+    $("lblInspectLv").textContent = String(lv);
+    $("lblRange1").textContent = state.player.minLevel + "-" + state.player.maxLevel;
+
+    const pHpBase = evalProfileStat(state.player, "hp", lv, false);
+    const pHp = evalProfileStat(state.player, "hp", lv, true);
+    const pAtkBase = evalProfileStat(state.player, "atk", lv, false);
+    const pAtk = evalProfileStat(state.player, "atk", lv, true);
+    const eHp = evalProfileStat(state.enemy, "hp", lv, true);
+    const eDef = evalProfileStat(state.enemy, "def", lv, true);
+
+    const snap = evaluateCombat(pAtk, eHp, eDef, state.player.combatConfig);
+    const warnings = auditBalance(state.player, state.enemy, state.player.minLevel, state.player.maxLevel);
+
+    $("kpiPlayerHp").textContent = fmtNum(pHp);
+    $("kpiPlayerHpSub").textContent = "Base " + fmtNum(pHpBase);
+    $("kpiPlayerAtk").textContent = fmtNum(pAtk);
+    $("kpiPlayerAtkSub").textContent = "Base " + fmtNum(pAtkBase);
+    $("kpiEnemyEhp").textContent = fmtNum(snap.targetEffectiveHp);
+    $("kpiEnemyMitSub").textContent = (snap.mitigationRatio * 100).toFixed(1) + "% Mit (DEF " + fmtNum(eDef) + ")";
+    $("kpiDps").textContent = fmtNum(snap.expectedDps);
+    $("kpiAvgHitSub").textContent = "Avg " + fmtNum(snap.expectedAvgHit) + "/hit";
+    $("kpiTtk").textContent = snap.expectedTimeToKillSeconds.toFixed(1) + "s";
+    $("kpiHitsSub").textContent = snap.hitsToKill + " hits to kill";
+    $("kpiWarnings").textContent = String(warnings.length);
+    const critCount = warnings.filter(function (w) { return w.severity === "Critical"; }).length;
+    $("kpiWarnSub").textContent = critCount > 0 ? critCount + " Critical" : (warnings.length > 0 ? "Review advised" : "Balanced");
+
+    drawGrowthChart();
+    drawTtkChart();
+    drawArmorChart(pAtk, eHp, eDef);
+    renderDuelAndTable(warnings);
+    if (state.activeView === "export") renderExport();
+  }
+
+  function prepCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width || canvas.width));
+    const h = Math.max(180, Math.round(rect.height || canvas.height));
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0c1322";
+    ctx.fillRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function drawGrid(ctx, pad, w, h) {
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (h - pad.t - pad.b) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+      const x = pad.l + (w - pad.l - pad.r) * (i / 5);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+    }
+  }
+
+  function drawGrowthChart() {
+    const canvas = $("chartGrowth");
+    const prep = prepCanvas(canvas);
+    const ctx = prep.ctx, w = prep.w, h = prep.h;
+    const pad = { l: 54, r: 18, t: 16, b: 28 };
+    drawGrid(ctx, pad, w, h);
+
+    const minLv = state.player.minLevel;
+    const maxLv = Math.max(minLv + 1, state.player.maxLevel);
+    const curves = state.player.curves;
+    const legend = $("legendGrowth");
+    legend.innerHTML = "";
+
+    let globalMax = 1;
+    const series = curves.map(function (c, idx) {
+      const pts = [];
+      let localMax = 1;
+      for (let lv = minLv; lv <= maxLv; lv++) {
+        const v = evalProfileStat(state.player, c.statId, lv, true);
+        pts.push({ lv: lv, v: v });
+        if (v > localMax) localMax = v;
+        if (v > globalMax) globalMax = v;
+      }
+      const color = COLORS[idx % COLORS.length];
+      legend.innerHTML += '<span class="legend-item"><span class="dot" style="background:' + color + '"></span>' + c.displayName + '</span>';
+      return { c: c, pts: pts, localMax: localMax, color: color };
+    });
+
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    const ix = pad.l + ((state.inspectLv - minLv) / (maxLv - minLv)) * pw;
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.25)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(ix, pad.t); ctx.lineTo(ix, h - pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+
+    series.forEach(function (s) {
+      const denom = state.normalizeGrowth ? s.localMax : globalMax;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      s.pts.forEach(function (p, i) {
+        const x = pad.l + ((p.lv - minLv) / (maxLv - minLv)) * pw;
+        const y = h - pad.b - (p.v / Math.max(1e-6, denom)) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + ph * (i / 4);
+      const label = state.normalizeGrowth ? (100 - i * 25) + "%" : fmtNum(globalMax * (1 - i / 4));
+      ctx.fillText(label, 6, y + 4);
+    }
+    for (let i = 0; i <= 5; i++) {
+      const lv = Math.round(minLv + (maxLv - minLv) * (i / 5));
+      const x = pad.l + pw * (i / 5);
+      ctx.fillText("Lv" + lv, Math.min(w - 36, Math.max(pad.l, x - 12)), h - 8);
+    }
+  }
+
+  function drawTtkChart() {
+    const canvas = $("chartTtk");
+    const prep = prepCanvas(canvas);
+    const ctx = prep.ctx, w = prep.w, h = prep.h;
+    const pad = { l: 52, r: 46, t: 16, b: 28 };
+    drawGrid(ctx, pad, w, h);
+
+    const minLv = state.player.minLevel;
+    const maxLv = Math.max(minLv + 1, state.player.maxLevel);
+    const pts = [];
+    let maxEhp = 1, maxTtk = 5;
+    for (let lv = minLv; lv <= maxLv; lv++) {
+      const pAtk = evalProfileStat(state.player, "atk", lv, true);
+      const eHp = evalProfileStat(state.enemy, "hp", lv, true);
+      const eDef = evalProfileStat(state.enemy, "def", lv, true);
+      const snap = evaluateCombat(pAtk, eHp, eDef, state.player.combatConfig);
+      const ttk = Math.min(120, snap.expectedTimeToKillSeconds);
+      pts.push({ lv: lv, ehp: snap.targetEffectiveHp, ttk: ttk });
+      if (snap.targetEffectiveHp > maxEhp) maxEhp = snap.targetEffectiveHp;
+      if (ttk > maxTtk) maxTtk = ttk;
+    }
+
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      const x = pad.l + ((p.lv - minLv) / (maxLv - minLv)) * pw;
+      const y = h - pad.b - (p.ehp / maxEhp) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.lineTo(pad.l + pw, h - pad.b);
+    ctx.lineTo(pad.l, h - pad.b);
+    ctx.closePath();
+    ctx.fill();
+
+    if (maxTtk >= 30) {
+      const y30 = h - pad.b - (30 / maxTtk) * ph;
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.5)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, y30); ctx.lineTo(w - pad.r, y30); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      const x = pad.l + ((p.lv - minLv) / (maxLv - minLv)) * pw;
+      const y = h - pad.b - (p.ttk / maxTtk) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "10.5px monospace";
+    ctx.fillText(fmtNum(maxEhp), 4, pad.t + 8);
+    ctx.fillText("0", 4, h - pad.b);
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillText(maxTtk.toFixed(0) + "s", w - pad.r + 4, pad.t + 8);
+    ctx.fillText("0s", w - pad.r + 4, h - pad.b);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("Lv" + minLv, pad.l, h - 8);
+    ctx.fillText("Lv" + maxLv, w - pad.r - 28, h - 8);
+  }
+
+  function drawArmorChart(pAtk, eHp, currentDef) {
+    const canvas = $("chartArmor");
+    const prep = prepCanvas(canvas);
+    const ctx = prep.ctx, w = prep.w, h = prep.h;
+    const pad = { l: 52, r: 18, t: 16, b: 28 };
+    drawGrid(ctx, pad, w, h);
+
+    const maxDef = Math.max(400, Math.ceil(currentDef * 1.5 / 50) * 50);
+    const samples = 50;
+    const pts = [];
+    let maxDps = 1;
+    for (let i = 0; i <= samples; i++) {
+      const def = (maxDef * i) / samples;
+      const snap = evaluateCombat(pAtk, eHp, def, state.player.combatConfig);
+      pts.push({ def: def, dps: snap.expectedDps });
+      if (snap.expectedDps > maxDps) maxDps = snap.expectedDps;
+    }
+
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      const x = pad.l + (p.def / maxDef) * pw;
+      const y = h - pad.b - (p.dps / maxDps) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const curSnap = evaluateCombat(pAtk, eHp, currentDef, state.player.combatConfig);
+    const cx = pad.l + (clamp(currentDef, 0, maxDef) / maxDef) * pw;
+    const cy = h - pad.b - (curSnap.expectedDps / maxDps) * ph;
+    ctx.strokeStyle = "rgba(248, 113, 113, 0.55)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, h - pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#f87171";
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10.5px monospace";
+    ctx.fillText(fmtNum(maxDps), 4, pad.t + 8);
+    ctx.fillText("0", 4, h - pad.b);
+    ctx.fillText("DEF 0", pad.l, h - 8);
+    ctx.fillText("DEF " + maxDef, w - pad.r - 48, h - 8);
+  }
+
+  function renderDuelAndTable(warnings) {
+    $("lblDuelPLv").textContent = String(state.duelPLv);
+    $("lblDuelELv").textContent = String(state.duelELv);
+
+    const pHp = evalProfileStat(state.player, "hp", state.duelPLv, true);
+    const pAtk = evalProfileStat(state.player, "atk", state.duelPLv, true);
+    const pDef = evalProfileStat(state.player, "def", state.duelPLv, true);
+    const eHp = evalProfileStat(state.enemy, "hp", state.duelELv, true);
+    const eAtk = evalProfileStat(state.enemy, "atk", state.duelELv, true);
+    const eDef = evalProfileStat(state.enemy, "def", state.duelELv, true);
+
+    const pVsE = evaluateCombat(pAtk, eHp, eDef, state.player.combatConfig);
+    const eVsP = evaluateCombat(eAtk, pHp, pDef, state.enemy.combatConfig);
+
+    $("duelMetrics").innerHTML =
+      '<div>Player ATK: <strong>' + fmtNum(pVsE.rawAttack) + '</strong></div>' +
+      '<div>Enemy HP / DEF: <strong>' + fmtNum(eHp) + ' / ' + fmtNum(eDef) + '</strong></div>' +
+      '<div>Eff. Armor: <strong>' + fmtNum(pVsE.effectiveArmor) + '</strong></div>' +
+      '<div>Mitigation: <strong>' + (pVsE.mitigationRatio * 100).toFixed(1) + '%</strong></div>' +
+      '<div>Non-Crit / Crit: <strong>' + fmtNum(pVsE.expectedNonCritHit) + ' / ' + fmtNum(pVsE.expectedCritHit) + '</strong></div>' +
+      '<div>Avg Hit / DPS: <strong>' + fmtNum(pVsE.expectedAvgHit) + ' / ' + fmtNum(pVsE.expectedDps) + '</strong></div>' +
+      '<div>Enemy EHP: <strong>' + fmtNum(pVsE.targetEffectiveHp) + '</strong></div>' +
+      '<div>Player TTK: <strong>' + pVsE.expectedTimeToKillSeconds.toFixed(2) + 's (' + pVsE.hitsToKill + ' hits)</strong></div>' +
+      '<div>Enemy DPS vs Player: <strong>' + fmtNum(eVsP.expectedDps) + '</strong></div>' +
+      '<div>Enemy TTK vs Player: <strong>' + eVsP.expectedTimeToKillSeconds.toFixed(2) + 's (' + eVsP.hitsToKill + ' hits)</strong></div>';
+
+    const aList = $("auditList");
+    if (warnings.length === 0) {
+      aList.innerHTML = '<div class="warn-item Info">All levels Lv ' + state.player.minLevel + '-' + state.player.maxLevel + ' passed balance audit with 0 warnings.</div>';
+    } else {
+      aList.innerHTML = warnings.map(function (w) {
+        return '<div class="warn-item ' + w.severity + '"><strong>[' + w.code + ']</strong> ' + w.message + '</div>';
+      }).join("");
+    }
+
+    const head = $("tableHead");
+    const body = $("tableBody");
+    head.innerHTML = '<tr><th>Lv</th>' + state.player.curves.map(function (c) { return '<th>' + c.displayName + '</th>'; }).join("") + '<th>Enemy EHP</th><th>DPS</th><th>TTK</th></tr>';
+    let rows = "";
+    for (let lv = state.player.minLevel; lv <= state.player.maxLevel; lv++) {
+      const pAtkLv = evalProfileStat(state.player, "atk", lv, true);
+      const eHpLv = evalProfileStat(state.enemy, "hp", lv, true);
+      const eDefLv = evalProfileStat(state.enemy, "def", lv, true);
+      const s = evaluateCombat(pAtkLv, eHpLv, eDefLv, state.player.combatConfig);
+      rows += '<tr><td>' + lv + '</td>' + state.player.curves.map(function (c) { return '<td>' + fmtNum(evalProfileStat(state.player, c.statId, lv, true)) + '</td>'; }).join("") + '<td>' + fmtNum(s.targetEffectiveHp) + '</td><td>' + fmtNum(s.expectedDps) + '</td><td>' + s.expectedTimeToKillSeconds.toFixed(1) + 's</td></tr>';
+    }
+    body.innerHTML = rows;
+  }
+
+  function generateExportText(kind) {
+    const cleanProfile = deepClone(state.player);
+    cleanProfile.defaultBuffs = cleanProfile.defaultBuffs.filter(function (b) { return b.enabled !== false; }).map(function (b) {
+      const copy = deepClone(b);
+      delete copy.enabled;
+      return copy;
+    });
+
+    if (kind === "json") {
+      return JSON.stringify(cleanProfile, null, 2);
+    }
+    if (kind === "csv") {
+      let csv = "Level," + cleanProfile.curves.map(function (c) { return c.statId; }).join(",") + "\n";
+      for (let lv = cleanProfile.minLevel; lv <= cleanProfile.maxLevel; lv++) {
+        csv += lv + "," + cleanProfile.curves.map(function (c) { return evalProfileStat(state.player, c.statId, lv, true); }).join(",") + "\n";
+      }
+      return csv;
+    }
+    if (kind === "csharp") {
+      return '// Generated by StatCurve Pro v1.0\nusing StatCurvePro;\n\npublic static class GeneratedProfileFactory\n{\n    public static StatProfileData Create()\n    {\n        string json = @"' + JSON.stringify(cleanProfile).replace(/"/g, '""') + '";\n        return StatCurveSerializer.FromJson(json);\n    }\n}\n';
+    }
+    return '[gd_resource type="Resource" format=3]\n\n[resource]\nprofile_id = "' + cleanProfile.profileId + '"\nprofile_name = "' + cleanProfile.profileName + '"\nmin_level = ' + cleanProfile.minLevel + '\nmax_level = ' + cleanProfile.maxLevel + '\nprofile_json = "' + JSON.stringify(cleanProfile).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"\n';
+  }
+
+  function renderExport() {
+    document.querySelectorAll(".exp-tab").forEach(function (b) { b.classList.toggle("active", b.dataset.exp === state.activeExport); });
+    const locked = IS_LITE && state.activeExport !== "json";
+    $("exportArea").classList.toggle("hidden", locked);
+    $("exportProLock").classList.toggle("hidden", !locked);
+    $("btnCopyExport").disabled = locked;
+    $("btnDownloadExport").disabled = locked;
+    if (!locked) {
+      $("exportArea").value = generateExportText(state.activeExport);
+    }
+  }
+
+  function switchView(view) {
+    state.activeView = view;
+    document.querySelectorAll(".view-tab").forEach(function (b) { b.classList.toggle("active", b.dataset.view === view); });
+    $("view-charts").classList.toggle("hidden", view !== "charts");
+    $("view-duel").classList.toggle("hidden", view !== "duel");
+    $("view-export").classList.toggle("hidden", view !== "export");
+    if (view === "charts") renderAll();
+    if (view === "export") renderExport();
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".side-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const s = btn.dataset.side;
+        document.querySelectorAll(".side-tab").forEach(function (b) { b.classList.toggle("active", b === btn); });
+        ["curves", "combat", "buffs"].forEach(function (k) { $("side-" + k).classList.toggle("hidden", k !== s); });
+      });
+    });
+
+    document.querySelectorAll(".view-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () { switchView(btn.dataset.view); });
+    });
+
+    document.querySelectorAll(".exp-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () { state.activeExport = btn.dataset.exp; renderExport(); });
+    });
+
+    $("inMinLv").addEventListener("input", function () {
+      const v = clamp(parseInt($("inMinLv").value, 10) || 1, 1, IS_LITE ? LITE_MAX_LEVEL - 1 : 998);
+      state.player.minLevel = v;
+      state.enemy.minLevel = v;
+      if (state.player.maxLevel <= v) state.player.maxLevel = v + 1;
+      syncAllInputs();
+      renderAll();
+    });
+
+    $("inMaxLv").addEventListener("input", function () {
+      const cap = IS_LITE ? LITE_MAX_LEVEL : 999;
+      const v = clamp(parseInt($("inMaxLv").value, 10) || 20, state.player.minLevel + 1, cap);
+      state.player.maxLevel = v;
+      state.enemy.maxLevel = v;
+      syncAllInputs();
+      renderAll();
+    });
+
+    const addCurveBtn = $("btnAddCurve");
+    if (addCurveBtn) {
+      addCurveBtn.addEventListener("click", function () {
+        const idx = state.player.curves.length + 1;
+        state.player.curves.push({
+          statId: "stat_" + idx, displayName: "Stat " + idx, curveMode: "Linear",
+          baseValue: 50, growthPerLevel: 10, exponentOrK: 1, midLevel: 50, maxCap: 0, minFloor: 0, roundToInt: true, keyframes: []
+        });
+        state.selectedCurveIdx = state.player.curves.length - 1;
+        renderStatPills();
+        syncCurveInputs();
+        renderAll();
+      });
+    }
+
+    function bindCurve(id, key, type) {
+      $(id).addEventListener("input", function () {
+        const c = state.player.curves[state.selectedCurveIdx];
+        if (!c) return;
+        if (type === "text") c[key] = $(id).value;
+        else c[key] = parseFloat($(id).value) || 0;
+        if (key === "displayName") renderStatPills();
+        if (key === "curveMode") syncCurveInputs();
+        renderAll();
+      });
+    }
+    bindCurve("inStatId", "statId", "text");
+    bindCurve("inDisplayName", "displayName", "text");
+    bindCurve("inCurveMode", "curveMode", "text");
+    bindCurve("inBaseVal", "baseValue", "num");
+    bindCurve("inGrowth", "growthPerLevel", "num");
+    bindCurve("inExpK", "exponentOrK", "num");
+    bindCurve("inMidLv", "midLevel", "num");
+    bindCurve("inMinFloor", "minFloor", "num");
+    bindCurve("inMaxCap", "maxCap", "num");
+    $("inRoundInt").addEventListener("change", function () {
+      const c = state.player.curves[state.selectedCurveIdx];
+      if (c) { c.roundToInt = $("inRoundInt").checked; renderAll(); }
+    });
+
+    $("btnAddKf").addEventListener("click", function () {
+      const c = state.player.curves[state.selectedCurveIdx];
+      if (!c) return;
+      c.keyframes = c.keyframes || [];
+      const nextLv = c.keyframes.length ? c.keyframes[c.keyframes.length - 1].level + 5 : 1;
+      c.keyframes.push({ level: nextLv, value: c.baseValue });
+      renderKeyframes(c);
+      renderAll();
+    });
+
+    function bindCombat(id, key, isText) {
+      $(id).addEventListener("input", function () {
+        state.player.combatConfig[key] = isText ? $(id).value : (parseFloat($(id).value) || 0);
+        renderAll();
+      });
+    }
+    bindCombat("inArmorFormula", "armorFormula", true);
+    bindCombat("inArmorK", "armorConstantK", false);
+    bindCombat("inMaxMit", "maxMitigation", false);
+    bindCombat("inFlatPen", "flatArmorPen", false);
+    bindCombat("inPctPen", "percentArmorPen", false);
+    bindCombat("inCritChance", "critChance", false);
+    bindCombat("inCritMult", "critMultiplier", false);
+    bindCombat("inElemResist", "elementalResist", false);
+    bindCombat("inMinDmg", "minDamage", false);
+    bindCombat("inAps", "attacksPerSecond", false);
+
+    $("btnAddBuff").addEventListener("click", function () {
+      const idx = state.player.defaultBuffs.length + 1;
+      state.player.defaultBuffs.push({
+        modifierId: "custom_buff_" + idx, statId: "atk", sourceId: "sandbox",
+        op: "PercentAdd", value: 0.2, priority: 0, durationSeconds: 10, remainingSeconds: 10,
+        maxStacks: 3, stackCount: 1, stackPolicy: "RefreshDuration", enabled: true
+      });
+      renderBuffList();
+      renderAll();
+    });
+
+    $("btnTickBuffs").addEventListener("click", function () {
+      state.player.defaultBuffs = state.player.defaultBuffs.filter(function (m) {
+        if (m.enabled === false) return true;
+        if (m.durationSeconds > 0) {
+          m.remainingSeconds -= 5;
+          return m.remainingSeconds > 0;
+        }
+        return true;
+      });
+      renderBuffList();
+      renderAll();
+    });
+
+    $("sliderInspectLv").addEventListener("input", function () {
+      state.inspectLv = parseInt($("sliderInspectLv").value, 10) || 1;
+      renderAll();
+    });
+    $("inDuelPLv").addEventListener("input", function () {
+      state.duelPLv = parseInt($("inDuelPLv").value, 10) || 1;
+      renderAll();
+    });
+    $("inDuelELv").addEventListener("input", function () {
+      state.duelELv = parseInt($("inDuelELv").value, 10) || 1;
+      renderAll();
+    });
+    $("chkNormalize").addEventListener("change", function () {
+      state.normalizeGrowth = $("chkNormalize").checked;
+      drawGrowthChart();
+    });
+
+    $("btnCopyExport").addEventListener("click", function () {
+      const txt = $("exportArea").value;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+    });
+    $("btnDownloadExport").addEventListener("click", function () {
+      const extMap = { json: "json", csv: "csv", csharp: "cs", godot: "tres" };
+      const ext = extMap[state.activeExport] || "txt";
+      const blob = new Blob([$("exportArea").value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = state.player.profileId + "." + ext;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
+    window.addEventListener("resize", function () {
+      if (state.activeView === "charts") renderAll();
+    });
+  }
+
+  initPresetDropdown();
+  bindEvents();
+  loadPreset(PRESETS[0].presetId);
+  document.body.setAttribute("data-ready", "1");
+})();
+</script>
+</body>
+</html>
